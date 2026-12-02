@@ -18,5 +18,21 @@
  {
   "file": "glacier_cablecar.mfw",
   "name": "Glacier Cablecar"
+ },
+ {
+  "file": "lantern_pier.mfw",
+  "name": "Lantern Pier"
+ },
+ {
+  "file": "neon_skyline.mfw",
+  "name": "Neon Skyline"
+ },
+ {
+  "file": "caldera_citadel.mfw",
+  "name": "Caldera Citadel"
+ },
+ {
+  "file": "skyship_drydock.mfw",
+  "name": "Skyship Drydock"
  }
 ]
