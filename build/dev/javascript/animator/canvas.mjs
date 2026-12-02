@@ -37,6 +37,7 @@ export function setDrawing(pathList) {
       pts: new Float64Array(flat),
       thickness: p.thickness,
       color: p.color,
+      fill: p.fill,
       start: p.start,
       end: p.end,
     });
@@ -167,6 +168,24 @@ function clamp(x, lo, hi) {
 function drawUpToU(p, u) {
   const pts = p.pts;
   const count = pts.length / 2;
+  if (p.fill) {
+    // Extension: a filled polygon fades in over its window.
+    if (count < 3) return;
+    ctx.beginPath();
+    ctx.moveTo(pts[0], pts[1]);
+    for (let i = 1; i < count; i++) ctx.lineTo(pts[2 * i], pts[2 * i + 1]);
+    ctx.closePath();
+    ctx.globalAlpha = p.end > p.start ? Math.max(u, 0.0001) : 1;
+    ctx.fillStyle = p.color;
+    ctx.fill();
+    if (p.thickness > 0.5) {
+      ctx.lineWidth = p.thickness;
+      ctx.strokeStyle = p.color;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
   if (count < 2) return;
   const segs = count - 1;
   const f = u * segs;

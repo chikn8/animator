@@ -12,6 +12,7 @@ import gleam/int
 import gleam/json
 import gleam/list
 import gleam/result
+import gleam/string
 import lustre
 import lustre/attribute as attr
 import lustre/effect.{type Effect}
@@ -22,6 +23,7 @@ import lustre/event
 import parser
 import render
 import shape.{type Path}
+import world/player
 
 /// Your app's public address, once you've deployed it in Problem 13, such as
 /// "https://your-username.github.io/animator/".
@@ -74,6 +76,10 @@ pub type Msg {
 
   // Layout controls
   ToggleCode
+
+  // Extension: the Minefinity player moved (keyboard, mouse or touch), so the
+  // view should be redrawn.
+  PlayerMoved
 }
 
 // ── Init ───────────────────────────────────────────────────────────────────────
@@ -94,7 +100,14 @@ pub fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
       menu_version: 0,
     )
   let #(model, draw) = redraw(model, True, True)
-  #(model, effect.batch([editor.mount(source, SetCode), draw]))
+  #(
+    model,
+    effect.batch([
+      editor.mount(source, SetCode),
+      draw,
+      effect.from(fn(dispatch) { player.start(fn() { dispatch(PlayerMoved) }) }),
+    ]),
+  )
 }
 
 // ── Drawing library (stored in localStorage) ──────────────────────────────────
@@ -236,6 +249,16 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
         Error(Nil) -> #(model, effect.none())
       }
 
+    // Redraw at the player's new position without restarting the animation, so
+    // instant paths stay shown. Drawings that don't read the player ignore it.
+    PlayerMoved -> {
+      let #(model, draw) = case uses_player(model.source) {
+        True -> redraw(model, False, False)
+        False -> #(model, effect.none())
+      }
+      #(model, effect.batch([draw, effect.from(fn(_) { player.frame_done() })]))
+    }
+
     SetSpeed(value) ->
       case parse_number(value) {
         Ok(rate) -> #(
@@ -253,6 +276,24 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
 /// (`clear_on_error`, when opening a drawing) or keep the last drawing (while
 /// editing, so a half-typed line doesn't blank the canvas).
 fn redraw(
+  model: Model,
+  restart: Bool,
+  clear_on_error: Bool,
+) -> #(Model, Effect(Msg)) {
+  let active = uses_player(model.source)
+  let #(model, draw) = run_and_draw(model, restart, clear_on_error)
+  #(
+    model,
+    effect.batch([draw, effect.from(fn(_) { player.set_active(active) })]),
+  )
+}
+
+/// Extension: whether the code reads the player, which makes the controls live.
+fn uses_player(source: String) -> Bool {
+  string.contains(source, "player_")
+}
+
+fn run_and_draw(
   model: Model,
   restart: Bool,
   clear_on_error: Bool,
@@ -344,6 +385,7 @@ fn view_anim(model: Model) -> Element(Msg) {
     view_reveal_code(model),
     view_controls(model),
     html.canvas([attr.id("animation-canvas"), attr.class("canvas")]),
+    view_hud(model),
     view_error(model),
   ])
 }
@@ -397,6 +439,15 @@ fn view_slider(
     ]),
     html.span([attr.class("slider-value")], [html.text(shown)]),
   ])
+}
+
+// Extension: the Minefinity HUD (position, facing, FPS, controls). Its text is
+// written by input_ffi.mjs each frame, so Lustre renders only the empty box.
+fn view_hud(model: Model) -> Element(Msg) {
+  case uses_player(model.source) {
+    True -> html.div([attr.id("world-hud"), attr.class("world-hud")], [])
+    False -> element.none()
+  }
 }
 
 // The current code's error, overlaid on the bottom of the animation pane.

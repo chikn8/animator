@@ -20,6 +20,8 @@ import {
 import * as $limits from "./limits.mjs";
 import * as $mutable_dict from "./mutable_dict.mjs";
 import * as $raycast from "./raycast.mjs";
+import * as $player from "./world/player.mjs";
+import * as $render3d from "./world/render3d.mjs";
 
 function expects(name, what) {
   return new Error(new TypeError((name + " expects ") + what));
@@ -492,135 +494,299 @@ function builtins() {
         builtin("abs", 1, builtin_abs),
         listPrepend(
           builtin(
-            "raycast",
-            4,
-            (args) => {
-              if (args instanceof $Empty) {
-                return expects("raycast", "four ints");
-              } else {
-                let $ = args.tail;
-                if ($ instanceof $Empty) {
-                  return expects("raycast", "four ints");
-                } else {
-                  let $1 = $.tail;
-                  if ($1 instanceof $Empty) {
-                    return expects("raycast", "four ints");
-                  } else {
-                    let $2 = $1.tail;
-                    if ($2 instanceof $Empty) {
-                      return expects("raycast", "four ints");
-                    } else if ($2.tail instanceof $Empty) {
-                      let $3 = args.head;
-                      if ($3 instanceof VInt) {
-                        let $4 = $.head;
-                        if ($4 instanceof VInt) {
-                          let $5 = $1.head;
-                          if ($5 instanceof VInt) {
-                            let $6 = $2.head;
-                            if ($6 instanceof VInt) {
-                              let x = $3[0];
-                              let y = $4[0];
-                              let a = $5[0];
-                              let n = $6[0];
-                              $limits.charge(n * 20);
-                              return new Ok($raycast.raycast(x, y, a, n));
-                            } else {
-                              return expects("raycast", "four ints");
-                            }
-                          } else {
-                            return expects("raycast", "four ints");
-                          }
-                        } else {
-                          return expects("raycast", "four ints");
-                        }
-                      } else {
-                        return expects("raycast", "four ints");
-                      }
-                    } else {
-                      return expects("raycast", "four ints");
-                    }
-                  }
-                }
-              }
-            },
+            "Rgb",
+            3,
+            (args) => { return new Ok(new VData("Rgb", args)); },
           ),
           listPrepend(
             builtin(
-              "minimap",
-              3,
-              (args) => {
-                if (args instanceof $Empty) {
-                  return expects("minimap", "three ints");
-                } else {
-                  let $ = args.tail;
-                  if ($ instanceof $Empty) {
-                    return expects("minimap", "three ints");
-                  } else {
-                    let $1 = $.tail;
-                    if ($1 instanceof $Empty) {
-                      return expects("minimap", "three ints");
-                    } else if ($1.tail instanceof $Empty) {
-                      let $2 = args.head;
-                      if ($2 instanceof VInt) {
-                        let $3 = $.head;
-                        if ($3 instanceof VInt) {
-                          let $4 = $1.head;
-                          if ($4 instanceof VInt) {
-                            let x = $2[0];
-                            let y = $3[0];
-                            let a = $4[0];
-                            return new Ok($raycast.minimap(x, y, a));
-                          } else {
-                            return expects("minimap", "three ints");
-                          }
-                        } else {
-                          return expects("minimap", "three ints");
-                        }
-                      } else {
-                        return expects("minimap", "three ints");
-                      }
-                    } else {
-                      return expects("minimap", "three ints");
-                    }
-                  }
-                }
-              },
+              "Rgba",
+              4,
+              (args) => { return new Ok(new VData("Rgba", args)); },
             ),
             listPrepend(
-              builtin("==", 2, builtin_eq),
+              builtin(
+                "Colored",
+                2,
+                (args) => { return new Ok(new VData("Colored", args)); },
+              ),
               listPrepend(
-                builtin("!=", 2, builtin_not_eq),
+                builtin(
+                  "Poly",
+                  1,
+                  (args) => { return new Ok(new VData("Poly", args)); },
+                ),
                 listPrepend(
-                  bool_op("&&", (x, y) => { return x && y; }),
+                  builtin(
+                    "world",
+                    4,
+                    (args) => {
+                      if (args instanceof $Empty) {
+                        return expects("world", "four ints");
+                      } else {
+                        let $ = args.tail;
+                        if ($ instanceof $Empty) {
+                          return expects("world", "four ints");
+                        } else {
+                          let $1 = $.tail;
+                          if ($1 instanceof $Empty) {
+                            return expects("world", "four ints");
+                          } else {
+                            let $2 = $1.tail;
+                            if ($2 instanceof $Empty) {
+                              return expects("world", "four ints");
+                            } else if ($2.tail instanceof $Empty) {
+                              let $3 = args.head;
+                              if ($3 instanceof VInt) {
+                                let $4 = $.head;
+                                if ($4 instanceof VInt) {
+                                  let $5 = $1.head;
+                                  if ($5 instanceof VInt) {
+                                    let $6 = $2.head;
+                                    if ($6 instanceof VInt) {
+                                      let x = $3[0];
+                                      let y = $4[0];
+                                      let a = $5[0];
+                                      let t = $6[0];
+                                      $limits.charge(1000);
+                                      return new Ok(
+                                        new VList(
+                                          $render3d.view(
+                                            $int.to_float(x) / 10.0,
+                                            $int.to_float(y) / 10.0,
+                                            $int.to_float(a),
+                                            t,
+                                          ),
+                                        ),
+                                      );
+                                    } else {
+                                      return expects("world", "four ints");
+                                    }
+                                  } else {
+                                    return expects("world", "four ints");
+                                  }
+                                } else {
+                                  return expects("world", "four ints");
+                                }
+                              } else {
+                                return expects("world", "four ints");
+                              }
+                            } else {
+                              return expects("world", "four ints");
+                            }
+                          }
+                        }
+                      }
+                    },
+                  ),
                   listPrepend(
-                    bool_op("||", (x, y) => { return x || y; }),
+                    builtin(
+                      "player_x",
+                      0,
+                      (_) => {
+                        let $ = $player.position();
+                        let x = $[0];
+                        return new Ok(new VInt($float.round(x * 10.0)));
+                      },
+                    ),
                     listPrepend(
-                      int_op("+", (x, y) => { return x + y; }),
+                      builtin(
+                        "player_y",
+                        0,
+                        (_) => {
+                          let $ = $player.position();
+                          let y = $[1];
+                          return new Ok(new VInt($float.round(y * 10.0)));
+                        },
+                      ),
                       listPrepend(
-                        int_op("-", (x, y) => { return x - y; }),
+                        builtin(
+                          "player_angle",
+                          0,
+                          (_) => {
+                            let $ = $player.position();
+                            let a = $[2];
+                            return new Ok(new VInt($float.round(a)));
+                          },
+                        ),
                         listPrepend(
-                          int_op("*", (x, y) => { return x * y; }),
+                          builtin(
+                            "raycast",
+                            4,
+                            (args) => {
+                              if (args instanceof $Empty) {
+                                return expects("raycast", "four ints");
+                              } else {
+                                let $ = args.tail;
+                                if ($ instanceof $Empty) {
+                                  return expects("raycast", "four ints");
+                                } else {
+                                  let $1 = $.tail;
+                                  if ($1 instanceof $Empty) {
+                                    return expects("raycast", "four ints");
+                                  } else {
+                                    let $2 = $1.tail;
+                                    if ($2 instanceof $Empty) {
+                                      return expects("raycast", "four ints");
+                                    } else if ($2.tail instanceof $Empty) {
+                                      let $3 = args.head;
+                                      if ($3 instanceof VInt) {
+                                        let $4 = $.head;
+                                        if ($4 instanceof VInt) {
+                                          let $5 = $1.head;
+                                          if ($5 instanceof VInt) {
+                                            let $6 = $2.head;
+                                            if ($6 instanceof VInt) {
+                                              let x = $3[0];
+                                              let y = $4[0];
+                                              let a = $5[0];
+                                              let n = $6[0];
+                                              $limits.charge(n * 20);
+                                              return new Ok(
+                                                $raycast.raycast(x, y, a, n),
+                                              );
+                                            } else {
+                                              return expects(
+                                                "raycast",
+                                                "four ints",
+                                              );
+                                            }
+                                          } else {
+                                            return expects(
+                                              "raycast",
+                                              "four ints",
+                                            );
+                                          }
+                                        } else {
+                                          return expects("raycast", "four ints");
+                                        }
+                                      } else {
+                                        return expects("raycast", "four ints");
+                                      }
+                                    } else {
+                                      return expects("raycast", "four ints");
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                          ),
                           listPrepend(
-                            int_op("/", (x, y) => { return divideInt(x, y); }),
+                            builtin(
+                              "minimap",
+                              3,
+                              (args) => {
+                                if (args instanceof $Empty) {
+                                  return expects("minimap", "three ints");
+                                } else {
+                                  let $ = args.tail;
+                                  if ($ instanceof $Empty) {
+                                    return expects("minimap", "three ints");
+                                  } else {
+                                    let $1 = $.tail;
+                                    if ($1 instanceof $Empty) {
+                                      return expects("minimap", "three ints");
+                                    } else if ($1.tail instanceof $Empty) {
+                                      let $2 = args.head;
+                                      if ($2 instanceof VInt) {
+                                        let $3 = $.head;
+                                        if ($3 instanceof VInt) {
+                                          let $4 = $1.head;
+                                          if ($4 instanceof VInt) {
+                                            let x = $2[0];
+                                            let y = $3[0];
+                                            let a = $4[0];
+                                            return new Ok(
+                                              $raycast.minimap(x, y, a),
+                                            );
+                                          } else {
+                                            return expects(
+                                              "minimap",
+                                              "three ints",
+                                            );
+                                          }
+                                        } else {
+                                          return expects(
+                                            "minimap",
+                                            "three ints",
+                                          );
+                                        }
+                                      } else {
+                                        return expects("minimap", "three ints");
+                                      }
+                                    } else {
+                                      return expects("minimap", "three ints");
+                                    }
+                                  }
+                                }
+                              },
+                            ),
                             listPrepend(
-                              int_op(
-                                "%",
-                                (x, y) => { return remainderInt(x, y); },
-                              ),
+                              builtin("==", 2, builtin_eq),
                               listPrepend(
-                                int_cmp("<", (x, y) => { return x < y; }),
+                                builtin("!=", 2, builtin_not_eq),
                                 listPrepend(
-                                  int_cmp(">", (x, y) => { return x > y; }),
+                                  bool_op("&&", (x, y) => { return x && y; }),
                                   listPrepend(
-                                    int_cmp("<=", (x, y) => { return x <= y; }),
+                                    bool_op("||", (x, y) => { return x || y; }),
                                     listPrepend(
-                                      int_cmp(
-                                        ">=",
-                                        (x, y) => { return x >= y; },
-                                      ),
-                                      $list.append(
-                                        constructors(),
-                                        list_builtins(),
+                                      int_op("+", (x, y) => { return x + y; }),
+                                      listPrepend(
+                                        int_op("-", (x, y) => { return x - y; }),
+                                        listPrepend(
+                                          int_op(
+                                            "*",
+                                            (x, y) => { return x * y; },
+                                          ),
+                                          listPrepend(
+                                            int_op(
+                                              "/",
+                                              (x, y) => {
+                                                return divideInt(x, y);
+                                              },
+                                            ),
+                                            listPrepend(
+                                              int_op(
+                                                "%",
+                                                (x, y) => {
+                                                  return remainderInt(x, y);
+                                                },
+                                              ),
+                                              listPrepend(
+                                                int_cmp(
+                                                  "<",
+                                                  (x, y) => { return x < y; },
+                                                ),
+                                                listPrepend(
+                                                  int_cmp(
+                                                    ">",
+                                                    (x, y) => { return x > y; },
+                                                  ),
+                                                  listPrepend(
+                                                    int_cmp(
+                                                      "<=",
+                                                      (x, y) => {
+                                                        return x <= y;
+                                                      },
+                                                    ),
+                                                    listPrepend(
+                                                      int_cmp(
+                                                        ">=",
+                                                        (x, y) => {
+                                                          return x >= y;
+                                                        },
+                                                      ),
+                                                      $list.append(
+                                                        constructors(),
+                                                        list_builtins(),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),

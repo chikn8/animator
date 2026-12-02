@@ -5,6 +5,7 @@ import * as $float from "../gleam_stdlib/gleam/float.mjs";
 import * as $int from "../gleam_stdlib/gleam/int.mjs";
 import * as $list from "../gleam_stdlib/gleam/list.mjs";
 import * as $result from "../gleam_stdlib/gleam/result.mjs";
+import * as $string from "../gleam_stdlib/gleam/string.mjs";
 import * as $lustre from "../lustre/lustre.mjs";
 import * as $attr from "../lustre/lustre/attribute.mjs";
 import * as $effect from "../lustre/lustre/effect.mjs";
@@ -29,6 +30,7 @@ import {
 import * as $parser from "./parser.mjs";
 import * as $render from "./render.mjs";
 import * as $shape from "./shape.mjs";
+import * as $player from "./world/player.mjs";
 
 const FILEPATH = "src/app.gleam";
 
@@ -127,6 +129,11 @@ export const Msg$ToggleCode$const = new ToggleCode();
 export const Msg$ToggleCode = () => Msg$ToggleCode$const;
 export const Msg$isToggleCode = (value) => value instanceof ToggleCode;
 
+export class PlayerMoved extends $CustomType {}
+export const Msg$PlayerMoved$const = new PlayerMoved();
+export const Msg$PlayerMoved = () => Msg$PlayerMoved$const;
+export const Msg$isPlayerMoved = (value) => value instanceof PlayerMoved;
+
 const path_color = "#cfe3ff";
 
 const default_shape = 10;
@@ -188,16 +195,7 @@ function run_source(shape_slider, source) {
   }
 }
 
-/**
- * Run the code at the current shape value. On success, replace the canvas drawing
- * (on every successful run, even when it's empty or unchanged), restarting the
- * animation if `restart`. On failure, show the error, and either clear the canvas
- * (`clear_on_error`, when opening a drawing) or keep the last drawing (while
- * editing, so a half-typed line doesn't blank the canvas).
- * 
- * @ignore
- */
-function redraw(model, restart, clear_on_error) {
+function run_and_draw(model, restart, clear_on_error) {
   let $ = run_source(model.shape, model.source);
   if ($ instanceof Ok) {
     let paths = $[0];
@@ -252,6 +250,43 @@ function redraw(model, restart, clear_on_error) {
       })(),
     ];
   }
+}
+
+/**
+ * Extension: whether the code reads the player, which makes the controls live.
+ * 
+ * @ignore
+ */
+function uses_player(source) {
+  return $string.contains(source, "player_");
+}
+
+/**
+ * Run the code at the current shape value. On success, replace the canvas drawing
+ * (on every successful run, even when it's empty or unchanged), restarting the
+ * animation if `restart`. On failure, show the error, and either clear the canvas
+ * (`clear_on_error`, when opening a drawing) or keep the last drawing (while
+ * editing, so a half-typed line doesn't blank the canvas).
+ * 
+ * @ignore
+ */
+function redraw(model, restart, clear_on_error) {
+  let active = uses_player(model.source);
+  let $ = run_and_draw(model, restart, clear_on_error);
+  let model$1 = $[0];
+  let draw = $[1];
+  return [
+    model$1,
+    $effect.batch(
+      listPrepend(
+        draw,
+        listPrepend(
+          $effect.from((_) => { return $player.set_active(active); }),
+          $List$Empty$const,
+        ),
+      ),
+    ),
+  ];
 }
 
 function source_of(drawings, name) {
@@ -311,15 +346,15 @@ function load_library() {
           "let_assert",
           FILEPATH,
           "app",
-          120,
+          133,
           "load_library",
           "Pattern match failed, no pattern matched the value.",
           {
             value: $1,
-            start: 3894,
-            end: 3931,
-            pattern_start: 3905,
-            pattern_end: 3916
+            start: 4171,
+            end: 4208,
+            pattern_start: 4182,
+            pattern_end: 4193
           }
         )
       } else {
@@ -345,15 +380,15 @@ function load_library() {
         "let_assert",
         FILEPATH,
         "app",
-        120,
+        133,
         "load_library",
         "Pattern match failed, no pattern matched the value.",
         {
           value: $,
-          start: 3894,
-          end: 3931,
-          pattern_start: 3905,
-          pattern_end: 3916
+          start: 4171,
+          end: 4208,
+          pattern_start: 4182,
+          pattern_end: 4193
         }
       )
     } else {
@@ -386,7 +421,19 @@ export function init(_) {
     $effect.batch(
       listPrepend(
         $editor.mount(source, (var0) => { return new SetCode(var0); }),
-        listPrepend(draw, $List$Empty$const),
+        listPrepend(
+          draw,
+          listPrepend(
+            $effect.from(
+              (dispatch) => {
+                return $player.start(
+                  () => { return dispatch(Msg$PlayerMoved$const); },
+                );
+              },
+            ),
+            $List$Empty$const,
+          ),
+        ),
       ),
     ),
   ];
@@ -595,7 +642,7 @@ export function update(model, msg) {
         );
       }
     }
-  } else {
+  } else if (msg instanceof ToggleCode) {
     return [
       new Model(
         model.source,
@@ -608,6 +655,29 @@ export function update(model, msg) {
         model.menu_version,
       ),
       $effect.none(),
+    ];
+  } else {
+    let _block;
+    let $1 = uses_player(model.source);
+    if ($1) {
+      _block = redraw(model, false, false);
+    } else {
+      _block = [model, $effect.none()];
+    }
+    let $ = _block;
+    let model$1 = $[0];
+    let draw = $[1];
+    return [
+      model$1,
+      $effect.batch(
+        listPrepend(
+          draw,
+          listPrepend(
+            $effect.from((_) => { return $player.frame_done(); }),
+            $List$Empty$const,
+          ),
+        ),
+      ),
     ];
   }
 }
@@ -622,6 +692,21 @@ function view_error(model) {
       listPrepend($attr.class$("error-msg"), $List$Empty$const),
       listPrepend($html.text(msg), $List$Empty$const),
     );
+  }
+}
+
+function view_hud(model) {
+  let $ = uses_player(model.source);
+  if ($) {
+    return $html.div(
+      listPrepend(
+        $attr.id("world-hud"),
+        listPrepend($attr.class$("world-hud"), $List$Empty$const),
+      ),
+      $List$Empty$const,
+    );
+  } else {
+    return $element.none();
   }
 }
 
@@ -730,7 +815,10 @@ function view_anim(model) {
               listPrepend($attr.class$("canvas"), $List$Empty$const),
             ),
           ),
-          listPrepend(view_error(model), $List$Empty$const),
+          listPrepend(
+            view_hud(model),
+            listPrepend(view_error(model), $List$Empty$const),
+          ),
         ),
       ),
     ),
@@ -819,15 +907,15 @@ export function main() {
       "let_assert",
       FILEPATH,
       "app",
-      432,
+      483,
       "main",
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 13856,
-        end: 13905,
-        pattern_start: 13867,
-        pattern_end: 13872
+        start: 15395,
+        end: 15444,
+        pattern_start: 15406,
+        pattern_end: 15411
       }
     )
   }

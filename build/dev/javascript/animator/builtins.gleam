@@ -21,6 +21,8 @@ import gleam/result
 import limits
 import mutable_dict
 import raycast
+import world/player
+import world/render3d
 
 /// A new global frame that binds the built-ins, ready for
 /// parser.parse_program to add a program's functions.
@@ -36,6 +38,40 @@ fn builtins() -> Bindings {
   dict.from_list([
     builtin("random", 2, builtin_random),
     builtin("abs", 1, builtin_abs),
+    // Extension: colors and filled polygons.
+    builtin("Rgb", 3, fn(args) { Ok(VData("Rgb", args)) }),
+    builtin("Rgba", 4, fn(args) { Ok(VData("Rgba", args)) }),
+    builtin("Colored", 2, fn(args) { Ok(VData("Colored", args)) }),
+    builtin("Poly", 1, fn(args) { Ok(VData("Poly", args)) }),
+    // Extension: the Minefinity world. world(x10, y10, angle, time) renders the
+    // view from a camera (tenths of a block, degrees, time of day 0..100);
+    // player_x/y/angle read the keyboard-driven player.
+    builtin("world", 4, fn(args) {
+      case args {
+        [VInt(x), VInt(y), VInt(a), VInt(t)] -> {
+          limits.charge(1000)
+          Ok(VList(render3d.view(
+            int.to_float(x) /. 10.0,
+            int.to_float(y) /. 10.0,
+            int.to_float(a),
+            t,
+          )))
+        }
+        _ -> expects("world", "four ints")
+      }
+    }),
+    builtin("player_x", 0, fn(_) {
+      let #(x, _, _) = player.position()
+      Ok(VInt(float.round(x *. 10.0)))
+    }),
+    builtin("player_y", 0, fn(_) {
+      let #(_, y, _) = player.position()
+      Ok(VInt(float.round(y *. 10.0)))
+    }),
+    builtin("player_angle", 0, fn(_) {
+      let #(_, _, a) = player.position()
+      Ok(VInt(float.round(a)))
+    }),
     builtin("raycast", 4, fn(args) {
       case args {
         [VInt(x), VInt(y), VInt(a), VInt(n)] -> {

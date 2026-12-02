@@ -95,6 +95,17 @@ fn branch(p: Point, d: Point, level: Int, depth: Int) -> List(Path) {
   ),
   #(
     "minefinity",
+    "// Minefinity: a walkable 3D world, drawn only with Paths.
+// Click the world, then WASD or arrow keys to move, Shift to run.
+// Drag the mouse to look (double-click for mouse look, Esc to free it).
+// The shape slider sets the time of day (50 is noon). H hides the HUD.
+fn draw(shape_slider: Int) -> List(Path) {
+  world(player_x(), player_y(), player_angle(), shape_slider)
+}
+",
+  ),
+  #(
+    "maze_raycast",
     "// A 3D first-person maze, drawn only with Lines. Drag the shape slider to walk.
 fn draw(shape_slider: Int) -> List(Path) {
   let t = shape_slider

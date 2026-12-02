@@ -1,4 +1,5 @@
 //# sourceMappingURL=drawing.mjs.map
+import * as $float from "../gleam_stdlib/gleam/float.mjs";
 import * as $int from "../gleam_stdlib/gleam/int.mjs";
 import * as $list from "../gleam_stdlib/gleam/list.mjs";
 import * as $result from "../gleam_stdlib/gleam/result.mjs";
@@ -15,7 +16,133 @@ import {
 } from "./gleam.mjs";
 import * as $limits from "./limits.mjs";
 import * as $shape from "./shape.mjs";
-import { Line, Path, Point } from "./shape.mjs";
+import { Line, Path, Point, Poly } from "./shape.mjs";
+
+function channel(v) {
+  return $int.to_string($int.clamp(v, 0, 255));
+}
+
+function to_color(v) {
+  if (v instanceof VData) {
+    let $ = v.fields;
+    if ($ instanceof $Empty) {
+      return new Error(
+        new BadDrawing("expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)"),
+      );
+    } else {
+      let $1 = $.tail;
+      if ($1 instanceof $Empty) {
+        return new Error(
+          new BadDrawing("expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)"),
+        );
+      } else {
+        let $2 = $1.tail;
+        if ($2 instanceof $Empty) {
+          return new Error(
+            new BadDrawing("expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)"),
+          );
+        } else {
+          let $3 = $2.tail;
+          if ($3 instanceof $Empty) {
+            let $4 = $.head;
+            if ($4 instanceof VInt) {
+              let $5 = $1.head;
+              if ($5 instanceof VInt) {
+                let $6 = $2.head;
+                if ($6 instanceof VInt && v.tag === "Rgb") {
+                  let r = $4[0];
+                  let g = $5[0];
+                  let b = $6[0];
+                  return new Ok(
+                    ((((("rgb(" + channel(r)) + ",") + channel(g)) + ",") + channel(
+                      b,
+                    )) + ")",
+                  );
+                } else {
+                  return new Error(
+                    new BadDrawing(
+                      "expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)",
+                    ),
+                  );
+                }
+              } else {
+                return new Error(
+                  new BadDrawing(
+                    "expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)",
+                  ),
+                );
+              }
+            } else {
+              return new Error(
+                new BadDrawing(
+                  "expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)",
+                ),
+              );
+            }
+          } else if ($3.tail instanceof $Empty) {
+            let $4 = $.head;
+            if ($4 instanceof VInt) {
+              let $5 = $1.head;
+              if ($5 instanceof VInt) {
+                let $6 = $2.head;
+                if ($6 instanceof VInt) {
+                  let $7 = $3.head;
+                  if ($7 instanceof VInt && v.tag === "Rgba") {
+                    let r = $4[0];
+                    let g = $5[0];
+                    let b = $6[0];
+                    let a = $7[0];
+                    return new Ok(
+                      ((((((("rgba(" + channel(r)) + ",") + channel(g)) + ",") + channel(
+                        b,
+                      )) + ",") + $float.to_string(
+                        $int.to_float($int.clamp(a, 0, 255)) / 255.0,
+                      )) + ")",
+                    );
+                  } else {
+                    return new Error(
+                      new BadDrawing(
+                        "expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)",
+                      ),
+                    );
+                  }
+                } else {
+                  return new Error(
+                    new BadDrawing(
+                      "expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)",
+                    ),
+                  );
+                }
+              } else {
+                return new Error(
+                  new BadDrawing(
+                    "expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)",
+                  ),
+                );
+              }
+            } else {
+              return new Error(
+                new BadDrawing(
+                  "expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)",
+                ),
+              );
+            }
+          } else {
+            return new Error(
+              new BadDrawing(
+                "expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)",
+              ),
+            );
+          }
+        }
+      }
+    }
+  } else {
+    return new Error(
+      new BadDrawing("expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)"),
+    );
+  }
+}
 
 function to_point(v) {
   if (v instanceof VData) {
@@ -59,9 +186,18 @@ function to_shape(v) {
     } else {
       let $1 = $.tail;
       if ($1 instanceof $Empty) {
-        return new Error(
-          new BadDrawing("a Path's shape must be a recognized shape"),
-        );
+        let $2 = $.head;
+        if ($2 instanceof VList && v.tag === "Poly") {
+          let points = $2[0];
+          return $result.try$(
+            $list.try_map(points, to_point),
+            (pts) => { return new Ok(new Poly(pts)); },
+          );
+        } else {
+          return new Error(
+            new BadDrawing("a Path's shape must be a recognized shape"),
+          );
+        }
       } else if ($1.tail instanceof $Empty && v.tag === "Line") {
         let start = $.head;
         let end = $1.head;
@@ -101,9 +237,27 @@ function to_path(v) {
       } else {
         let $2 = $1.tail;
         if ($2 instanceof $Empty) {
-          return new Error(
-            new BadDrawing("some element is not a well-formed path"),
-          );
+          if (v.tag === "Colored") {
+            let inner = $.head;
+            let color = $1.head;
+            return $result.try$(
+              to_path(inner),
+              (p) => {
+                return $result.try$(
+                  to_color(color),
+                  (c) => {
+                    return new Ok(
+                      new Path(p.shape, p.start, p.end, p.thickness, c),
+                    );
+                  },
+                );
+              },
+            );
+          } else {
+            return new Error(
+              new BadDrawing("some element is not a well-formed path"),
+            );
+          }
         } else {
           let $3 = $2.tail;
           if ($3 instanceof $Empty) {
@@ -130,6 +284,7 @@ function to_path(v) {
                           $int.to_float(start),
                           $int.to_float(end),
                           $int.to_float(thickness),
+                          "",
                         ),
                       );
                     },

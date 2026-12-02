@@ -1,6 +1,6 @@
 //// Convert each shape into a list of points called a RenderPath.
 
-import shape.{type Path, type Point, Line}
+import shape.{type Path, type Point, Line, Poly}
 
 /// One path as canvas.mjs setDrawing consumes it (field by field): the
 /// polyline, stroke colour/width, and the start and end times (in tenths of a second)
@@ -11,6 +11,7 @@ pub type RenderPath {
     points: List(Point),
     thickness: Float,
     color: String,
+    fill: Bool,
     start: Float,
     end: Float,
   )
@@ -37,9 +38,15 @@ pub fn set_speed(rate: Float) -> Nil
 @external(javascript, "./canvas.mjs", "resetClock")
 pub fn reset_clock() -> Nil
 
-pub fn render_path(path: Path, color: String) -> RenderPath {
+pub fn render_path(path: Path, default_color: String) -> RenderPath {
+  let color = case path.color {
+    "" -> default_color
+    c -> c
+  }
   case path.shape {
     Line(a, b) ->
-      RenderPath([a, b], path.thickness, color, path.start, path.end)
+      RenderPath([a, b], path.thickness, color, False, path.start, path.end)
+    Poly(points) ->
+      RenderPath(points, path.thickness, color, True, path.start, path.end)
   }
 }

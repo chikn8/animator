@@ -5,11 +5,12 @@
 
 import errors.{type EvalError, BadDrawing, PathLimit}
 import evaluator.{type GlobalFrame, type Value, VData, VInt, VList}
+import gleam/float
 import gleam/int
 import gleam/list
 import gleam/result
 import limits
-import shape.{type Path, type Point, type Shape, Line, Path, Point}
+import shape.{type Path, type Point, type Shape, Line, Path, Point, Poly}
 
 /// Call the program's draw function on shape_slider, returning its list of
 /// paths or the evaluation error, so the app can show failures.
@@ -40,7 +41,14 @@ fn to_path(v: Value) -> Result(Path, EvalError) {
         int.to_float(start),
         int.to_float(end),
         int.to_float(thickness),
+        "",
       ))
+    }
+    // Extension: Colored(path, Rgb(r, g, b)) or Colored(path, Rgba(r, g, b, a)).
+    VData("Colored", [inner, color]) -> {
+      use p <- result.try(to_path(inner))
+      use c <- result.try(to_color(color))
+      Ok(Path(..p, color: c))
     }
     _ -> Error(BadDrawing("some element is not a well-formed path"))
   }
@@ -53,6 +61,10 @@ fn to_shape(v: Value) -> Result(Shape, EvalError) {
       use b <- result.try(to_point(end))
       Ok(Line(a, b))
     }
+    VData("Poly", [VList(points)]) -> {
+      use pts <- result.try(list.try_map(points, to_point))
+      Ok(Poly(pts))
+    }
     _ -> Error(BadDrawing("a Path's shape must be a recognized shape"))
   }
 }
@@ -62,5 +74,23 @@ fn to_point(v: Value) -> Result(Point, EvalError) {
     VData("Point", [VInt(x), VInt(y)]) ->
       Ok(Point(int.to_float(x), int.to_float(y)))
     _ -> Error(BadDrawing("expected a Point"))
+  }
+}
+
+fn channel(v: Int) -> String {
+  int.to_string(int.clamp(v, 0, 255))
+}
+
+fn to_color(v: Value) -> Result(String, EvalError) {
+  case v {
+    VData("Rgb", [VInt(r), VInt(g), VInt(b)]) ->
+      Ok("rgb(" <> channel(r) <> "," <> channel(g) <> "," <> channel(b) <> ")")
+    VData("Rgba", [VInt(r), VInt(g), VInt(b), VInt(a)]) ->
+      Ok(
+        "rgba(" <> channel(r) <> "," <> channel(g) <> "," <> channel(b) <> ","
+        <> float.to_string(int.to_float(int.clamp(a, 0, 255)) /. 255.0)
+        <> ")",
+      )
+    _ -> Error(BadDrawing("expected a color: Rgb(r, g, b) or Rgba(r, g, b, a)"))
   }
 }

@@ -24,9 +24,15 @@ export const all = /* @__PURE__ */ listPrepend(
         listPrepend(
           [
             "minefinity",
-            "// A 3D first-person maze, drawn only with Lines. Drag the shape slider to walk.\nfn draw(shape_slider: Int) -> List(Path) {\n  let t = shape_slider\n  // Walk east down the long hallway, then turn and look around.\n  let x = case t < 60 {\n    True -> 15 + t * 2\n    False -> 135\n  }\n  let angle = case t < 60 {\n    True -> t / 3\n    False -> { t - 60 } * 9\n  }\n  list.append(raycast(x, 75, angle, 160), minimap(x, 75, angle))\n}\n",
+            "// Minefinity: a walkable 3D world, drawn only with Paths.\n// Click the world, then WASD or arrow keys to move, Shift to run.\n// Drag the mouse to look (double-click for mouse look, Esc to free it).\n// The shape slider sets the time of day (50 is noon). H hides the HUD.\nfn draw(shape_slider: Int) -> List(Path) {\n  world(player_x(), player_y(), player_angle(), shape_slider)\n}\n",
           ],
-          $List$Empty$const,
+          listPrepend(
+            [
+              "maze_raycast",
+              "// A 3D first-person maze, drawn only with Lines. Drag the shape slider to walk.\nfn draw(shape_slider: Int) -> List(Path) {\n  let t = shape_slider\n  // Walk east down the long hallway, then turn and look around.\n  let x = case t < 60 {\n    True -> 15 + t * 2\n    False -> 135\n  }\n  let angle = case t < 60 {\n    True -> t / 3\n    False -> { t - 60 } * 9\n  }\n  list.append(raycast(x, 75, angle, 160), minimap(x, 75, angle))\n}\n",
+            ],
+            $List$Empty$const,
+          ),
         ),
       ),
     ),
