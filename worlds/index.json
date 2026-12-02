@@ -1,0 +1,22 @@
+[
+ {
+  "file": "archipelago.mfw",
+  "name": "Minefinity Archipelago"
+ },
+ {
+  "file": "hub.mfw",
+  "name": "Minefinity Hub"
+ },
+ {
+  "file": "coral_atoll.mfw",
+  "name": "Sunken Coral Atoll"
+ },
+ {
+  "file": "millbrook_falls.mfw",
+  "name": "Millbrook Falls"
+ },
+ {
+  "file": "glacier_cablecar.mfw",
+  "name": "Glacier Cablecar"
+ }
+]
