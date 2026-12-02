@@ -715,13 +715,15 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  padding: 58px 0 10px;
   background: rgba(3, 6, 14, 0.42);
   pointer-events: auto;
   animation: atlas-fade 0.16s ease-out;
 }
 .atlas-panel {
   width: min(600px, calc(100% - 28px));
-  max-height: calc(100% - 20px);
+  max-height: 100%;
   padding: 12px 14px 10px;
   border-radius: 14px;
   background: rgba(9, 13, 24, 0.82);
