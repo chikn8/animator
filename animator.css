@@ -677,6 +677,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   transition: opacity 0.25s ease;
 }
 .action-toast.hidden { opacity: 0; }
+/* Gone this frame, no fade: under the Round Card and on Drone exit. */
+.action-toast.off { display: none; transition: none; }
 
 /* Extension: Survival score pill (above HP) and the Round Summary score row. */
 .score-pill {
